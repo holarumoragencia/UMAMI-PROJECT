@@ -80,6 +80,7 @@ export const Texto: React.FC<{
 	alineacion?: 'left' | 'center';
 	ancho?: number;
 	sombra?: boolean;
+	interlineado?: number;
 }> = ({
 	texto,
 	color = COLORES.blanco,
@@ -90,6 +91,7 @@ export const Texto: React.FC<{
 	alineacion = 'left',
 	ancho = 940,
 	sombra = false,
+	interlineado = 0.96,
 }) => {
 	const frame = useCurrentFrame();
 	const {fps} = useVideoConfig();
@@ -100,7 +102,7 @@ export const Texto: React.FC<{
 				fontFamily: FUENTE,
 				fontWeight: 800,
 				fontSize: tamano,
-				lineHeight: 0.96,
+				lineHeight: interlineado,
 				letterSpacing: '-0.05em',
 				color,
 				textAlign: alineacion,

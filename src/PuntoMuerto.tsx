@@ -10,16 +10,85 @@ import {
 	useCurrentFrame,
 	useVideoConfig,
 } from 'remotion';
-import {Bloque, Clip, COLORES, FUENTE, Pildora, Plano, Region, Texto, Vidrio} from './componentes';
-import {LOGO_PROJECTS, LOGO_UMAMI} from './logo-trazos';
+import {Audio} from 'remotion';
+import {Bloque, Clip, COLORES, FUENTE, Plano, Region, Texto as TextoBase} from './componentes';
+import {
+	DESCRIPTOR_ACADEMY,
+	DESCRIPTOR_PROJECTS,
+	PALABRA_UMAMI,
+	VIEWBOX_ACADEMY,
+	VIEWBOX_PROJECTS,
+} from './logos-marca';
 
 // Video para LinkedIn: 1080×1350 (4:5), 30 fps.
 // Contenido y cifras: guía «El punto muerto» de Umami Academy (restaurante de ejemplo ficticio).
 export const ANCHO = 1080;
 export const ALTO = 1350;
 
-const {naranja, gris, blanco, arena} = COLORES;
+// Umami Academy va en gris según la arquitectura de marca; el naranja queda como acento.
+const {naranja, gris, blanco} = COLORES;
 const NEGRO = '#1E1C1A';
+const GRIS_CLARO = '#4A4744';
+
+// Mismo texto animado que en «Escala», con más interlineado para que no se toquen g, p y d.
+const Texto: React.FC<React.ComponentProps<typeof TextoBase>> = (props) => (
+	<TextoBase interlineado={1.06} {...props} />
+);
+
+// Tarjeta sólida. Sin backdrop-filter: el desenfoque sobre video parpadea al renderizar.
+const Tarjeta: React.FC<{children: React.ReactNode; style?: React.CSSProperties}> = ({children, style}) => (
+	<div
+		style={{
+			backgroundColor: 'rgba(30,28,26,0.88)',
+			border: '2px solid rgba(255,255,255,0.16)',
+			borderRadius: 48,
+			padding: '44px 54px 50px',
+			boxShadow: '0 30px 80px rgba(0,0,0,0.3)',
+			...style,
+		}}
+	>
+		{children}
+	</div>
+);
+
+// Logo de Umami (Academy o Projects): la palabra se dibuja con trazo y luego se rellena; el descriptor aparece de izquierda a derecha.
+const Logo: React.FC<{
+	marca: 'academy' | 'projects';
+	ancho: number;
+	trazo?: number;
+	relleno?: number;
+	descriptor?: number;
+	colorDescriptor?: string;
+	id: string;
+}> = ({marca, ancho, trazo = 1, relleno = 1, descriptor = 1, colorDescriptor = blanco, id}) => {
+	const viewBox = marca === 'academy' ? VIEWBOX_ACADEMY : VIEWBOX_PROJECTS;
+	const partes = marca === 'academy' ? DESCRIPTOR_ACADEMY : DESCRIPTOR_PROJECTS;
+	return (
+		<svg width={ancho} viewBox={viewBox} style={{overflow: 'visible', display: 'block'}}>
+			<defs>
+				<clipPath id={id}>
+					<rect x={0} y={370} width={1904.53 * descriptor} height={220} />
+				</clipPath>
+			</defs>
+			<path
+				d={PALABRA_UMAMI}
+				fill={blanco}
+				fillOpacity={relleno}
+				stroke={blanco}
+				strokeWidth={trazo < 1 ? 5 : 0}
+				pathLength={1}
+				strokeDasharray={1}
+				strokeDashoffset={1 - trazo}
+				fillRule="evenodd"
+			/>
+			<g clipPath={`url(#${id})`} opacity={descriptor > 0 ? 1 : 0}>
+				{partes.map((d, i) => (
+					<path key={i} d={d} fill={colorDescriptor} fillRule="evenodd" />
+				))}
+			</g>
+		</svg>
+	);
+};
 
 // ---------- utilidades ----------
 
@@ -150,8 +219,8 @@ const Concepto: React.FC = () => {
 	const {fps} = useVideoConfig();
 	const s = spring({frame: frame - 22, fps, config: {damping: 12, stiffness: 120}});
 	return (
-		<Plano color={arena}>
-			<Texto texto="Hay una cifra que lo responde:" color={gris} tamano={110} />
+		<Plano color={NEGRO}>
+			<Texto texto="Hay una cifra que lo responde:" tamano={110} />
 			<div
 				style={{
 					fontFamily: FUENTE,
@@ -181,9 +250,9 @@ const Definicion: React.FC = () => {
 			<Region top={0} alto={560}>
 				<Foto src="cocina-oscura" duracion={100} oscurecer={0.1} />
 			</Region>
-			<Bloque color={naranja} desde="abajo" alto={830} radio={64} justificar="flex-start" padding="80px 70px 0">
-				<Texto texto="Es la venta mínima al mes para *cubrir *todos tus costes." color={gris} acento={blanco} tamano={108} retraso={6} />
-				<Nota color={gris} tamano={42} style={{marginTop: 46, opacity: avanzar(frame, 40, 52)}}>
+			<Bloque color={gris} desde="abajo" alto={830} radio={64} justificar="flex-start" padding="80px 70px 0">
+				<Texto texto="Es la venta mínima al mes para *cubrir *todos tus costes." tamano={108} retraso={6} />
+				<Nota tamano={42} style={{marginTop: 46, opacity: avanzar(frame, 40, 52)}}>
 					Por debajo, pierdes dinero. Por encima, ganas.
 				</Nota>
 			</Bloque>
@@ -258,8 +327,8 @@ const CienEuros: React.FC = () => {
 	const anchoBarra = 940;
 	const variable = anchoBarra * 0.375;
 	return (
-		<AbsoluteFill style={{backgroundColor: arena, padding: '150px 70px 0'}}>
-			<Texto texto="De cada *100 € que vendes:" color={gris} tamano={120} />
+		<AbsoluteFill style={{backgroundColor: gris, padding: '150px 70px 0'}}>
+			<Texto texto="De cada *100 € que vendes:" tamano={120} />
 			<div
 				style={{
 					marginTop: 90,
@@ -268,13 +337,13 @@ const CienEuros: React.FC = () => {
 					width: anchoBarra,
 					borderRadius: 40,
 					overflow: 'hidden',
-					backgroundColor: 'rgba(42,42,42,0.08)',
+					backgroundColor: 'rgba(255,255,255,0.06)',
 				}}
 			>
 				<div
 					style={{
 						width: variable * barra,
-						backgroundColor: NEGRO,
+						backgroundColor: GRIS_CLARO,
 						padding: '34px 0 0 34px',
 						overflow: 'hidden',
 						whiteSpace: 'nowrap',
@@ -301,13 +370,13 @@ const CienEuros: React.FC = () => {
 				</div>
 			</div>
 			<div style={{marginTop: 80, opacity: avanzar(frame, 80, 95), transform: `translateY(${(1 - avanzar(frame, 80, 95)) * 30}px)`}}>
-				<Nota color={gris} tamano={54} style={{fontWeight: 800, letterSpacing: '-0.03em'}}>
+				<Nota tamano={54} style={{fontWeight: 800, letterSpacing: '-0.03em'}}>
 					Ese margen es el que paga
 					<br />
 					<span style={{color: naranja}}>el alquiler, la plantilla y la luz.</span>
 				</Nota>
 			</div>
-			<Ejemplo color={gris} />
+			<Ejemplo />
 		</AbsoluteFill>
 	);
 };
@@ -391,12 +460,12 @@ const DiaADia: React.FC = () => {
 						const ultima = i === FILAS.length - 1;
 						return (
 							<div key={texto} style={{opacity: s, transform: `translateX(${(1 - s) * 120}px)`}}>
-								<Vidrio
+								<Tarjeta
 									style={{
 										padding: '34px 50px 38px',
 										borderRadius: 44,
-										backgroundColor: ultima ? 'rgba(249,159,26,0.92)' : 'rgba(42,42,42,0.35)',
-										border: ultima ? 'none' : '2px solid rgba(255,255,255,0.32)',
+										backgroundColor: ultima ? naranja : 'rgba(30,28,26,0.88)',
+										border: ultima ? 'none' : '2px solid rgba(255,255,255,0.16)',
 									}}
 								>
 									<Cifra
@@ -410,7 +479,7 @@ const DiaADia: React.FC = () => {
 									<Nota tamano={36} color={ultima ? gris : blanco} style={{marginTop: 8, opacity: 0.9}}>
 										{texto}
 									</Nota>
-								</Vidrio>
+								</Tarjeta>
 							</div>
 						);
 					})}
@@ -638,11 +707,11 @@ const Seguridad: React.FC = () => {
 	const colchon = avanzar(frame, 58, 80);
 	const fraccionPM = PM / VENTAS;
 	return (
-		<AbsoluteFill style={{backgroundColor: arena, padding: '140px 70px 0'}}>
-			<Texto texto="Si vendes 85.000 €, tus ventas pueden caer un *20 % antes de perder dinero." color={gris} tamano={96} />
+		<AbsoluteFill style={{backgroundColor: gris, padding: '140px 70px 0'}}>
+			<Texto texto="Si vendes 85.000 €, tus ventas pueden caer un *20 % antes de perder dinero." tamano={96} />
 			<div style={{marginTop: 110, position: 'relative', width: ancho}}>
-				<div style={{display: 'flex', height: 120, borderRadius: 30, overflow: 'hidden', backgroundColor: 'rgba(42,42,42,0.08)'}}>
-					<div style={{width: ancho * fraccionPM * base, backgroundColor: gris}} />
+				<div style={{display: 'flex', height: 120, borderRadius: 30, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.06)'}}>
+					<div style={{width: ancho * fraccionPM * base, backgroundColor: GRIS_CLARO}} />
 					<div
 						style={{
 							width: ancho * (1 - fraccionPM) * colchon,
@@ -661,22 +730,22 @@ const Seguridad: React.FC = () => {
 					</div>
 				</div>
 				<div style={{display: 'flex', justifyContent: 'space-between', marginTop: 26, opacity: avanzar(frame, 66, 80)}}>
-					<Nota color={gris} tamano={36} style={{marginLeft: ancho * fraccionPM - 300, textAlign: 'right', width: 300}}>
+					<Nota tamano={36} style={{marginLeft: ancho * fraccionPM - 300, textAlign: 'right', width: 300}}>
 						Punto muerto
 						<br />
 						68.240 €
 					</Nota>
-					<Nota color={gris} tamano={36} style={{textAlign: 'right'}}>
+					<Nota tamano={36} style={{textAlign: 'right'}}>
 						Ventas
 						<br />
 						85.000 €
 					</Nota>
 				</div>
 			</div>
-			<Nota color={gris} tamano={44} style={{marginTop: 80, fontWeight: 800, opacity: avanzar(frame, 84, 98)}}>
+			<Nota tamano={44} style={{marginTop: 80, fontWeight: 800, opacity: avanzar(frame, 84, 98)}}>
 				Es tu <span style={{color: naranja}}>margen de seguridad.</span> Si baja del 10 %, cualquier mal mes duele.
 			</Nota>
-			<Ejemplo color={gris} />
+			<Ejemplo />
 		</AbsoluteFill>
 	);
 };
@@ -692,13 +761,13 @@ const Contratar: React.FC = () => {
 			<AbsoluteFill style={{padding: '0 70px', justifyContent: 'center'}}>
 				<Texto texto="¿Sumar un coste fijo de *2.500 € al mes?" tamano={104} sombra />
 				<div style={{marginTop: 60, opacity: respuesta, transform: `translateY(${(1 - respuesta) * 60}px)`}}>
-					<Vidrio style={{padding: '44px 54px 50px', borderRadius: 48}}>
+					<Tarjeta>
 						<Nota tamano={40} style={{opacity: 0.85}}>Necesitas vender</Nota>
 						<div style={{marginTop: 8}}>
 							<Cifra valor={154} desde={52} hasta={74} tamano={150} color={naranja} prefijo="+" sufijo=" €" />
 						</div>
 						<Nota tamano={40} style={{marginTop: 8, opacity: 0.85}}>más cada día solo para cubrirlo.</Nota>
-					</Vidrio>
+					</Tarjeta>
 				</div>
 			</AbsoluteFill>
 			<Ejemplo />
@@ -759,22 +828,22 @@ const Saber: React.FC = () => (
 	</AbsoluteFill>
 );
 
-// 14 — Llamada a la acción
+// 14 — Llamada a la acción, firmada por Umami Academy
 const Llamada: React.FC = () => {
 	const frame = useCurrentFrame();
 	return (
-		<AbsoluteFill style={{backgroundColor: gris}}>
+		<AbsoluteFill style={{backgroundColor: NEGRO}}>
 			<Region top={0} alto={500}>
 				<Clip src="parrilla" duracion={90} oscurecer={0.2} />
 			</Region>
-			<Bloque color={naranja} desde="abajo" alto={900} radio={64} justificar="flex-start" padding="110px 70px 0">
-				<div style={{opacity: avanzar(frame, 8, 18)}}>
-					<Pildora texto="Umami Academy" />
+			<Bloque color={gris} desde="abajo" alto={900} radio={64} justificar="flex-start" padding="110px 70px 0">
+				<div style={{opacity: avanzar(frame, 8, 20)}}>
+					<Logo marca="academy" ancho={300} colorDescriptor={naranja} descriptor={avanzar(frame, 12, 26)} id="logo-cta" />
 				</div>
-				<div style={{marginTop: 50}}>
-					<Texto texto="Calcula el tuyo con *The *Umami *Way." color={gris} acento={blanco} tamano={124} retraso={12} />
+				<div style={{marginTop: 60}}>
+					<Texto texto="Calcula el tuyo con *The *Umami *Way." tamano={124} retraso={12} />
 				</div>
-				<Nota color={gris} tamano={46} style={{marginTop: 50, fontWeight: 800, opacity: avanzar(frame, 40, 52)}}>
+				<Nota color={naranja} tamano={46} style={{marginTop: 50, fontWeight: 800, opacity: avanzar(frame, 40, 52)}}>
 					umami-projects.com
 				</Nota>
 			</Bloque>
@@ -782,7 +851,7 @@ const Llamada: React.FC = () => {
 	);
 };
 
-// 15 — Logo: el panel gris sube y el logo se dibuja
+// 15 — Cierre con los dos logos: Umami Academy se dibuja y debajo firma Umami Projects
 const SOLAPE_MARCA = 15;
 const Marca: React.FC = () => {
 	const frame = useCurrentFrame();
@@ -791,42 +860,45 @@ const Marca: React.FC = () => {
 		extrapolateRight: 'clamp',
 		easing: Easing.bezier(0.65, 0, 0.35, 1),
 	});
-	const trazo = avanzar(frame, 16, 52);
-	const relleno = interpolate(frame, [40, 58], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-	const projects = avanzar(frame, 46, 66);
-	const linea = spring({frame: frame - 52, fps, config: {damping: 200}});
+	const trazo = avanzar(frame, 16, 50);
+	const relleno = interpolate(frame, [38, 54], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const academy = avanzar(frame, 44, 62);
+	const linea = spring({frame: frame - 58, fps, config: {damping: 200}});
+	const projects = spring({frame: frame - 66, fps, config: {damping: 20, stiffness: 140}});
 	return (
 		<AbsoluteFill
 			style={{
-				backgroundColor: gris,
+				backgroundColor: NEGRO,
 				transform: `translateY(${(1 - panel) * ALTO}px)`,
 				borderRadius: `${(1 - panel) * 140}px ${(1 - panel) * 140}px 0 0`,
 				justifyContent: 'center',
 				alignItems: 'center',
 			}}
 		>
-			<svg width={720} viewBox="40 40 2720 824" style={{overflow: 'visible'}}>
-				<defs>
-					<clipPath id="revelar-projects-pm">
-						<rect x={40} y={0} width={2720 * projects} height={400} />
-					</clipPath>
-				</defs>
-				<path
-					d={LOGO_UMAMI}
-					fill={blanco}
-					fillOpacity={relleno}
-					stroke={blanco}
-					strokeWidth={6}
-					pathLength={1}
-					strokeDasharray={1}
-					strokeDashoffset={1 - trazo}
-					fillRule="evenodd"
-				/>
-				<g transform={`translate(0, ${544 + (1 - projects) * 40})`} opacity={projects} clipPath="url(#revelar-projects-pm)">
-					<path d={LOGO_PROJECTS} fill={blanco} fillRule="evenodd" />
-				</g>
-			</svg>
-			<div style={{marginTop: 60, width: 240 * linea, height: 6, borderRadius: 3, backgroundColor: naranja}} />
+			<Logo
+				marca="academy"
+				ancho={640}
+				trazo={trazo}
+				relleno={relleno}
+				descriptor={academy}
+				colorDescriptor={naranja}
+				id="logo-academy-cierre"
+			/>
+			<div style={{marginTop: 90, marginBottom: 60, width: 200 * linea, height: 4, borderRadius: 2, backgroundColor: naranja}} />
+			<div
+				style={{
+					display: 'flex',
+					flexDirection: 'column',
+					alignItems: 'center',
+					opacity: projects,
+					transform: `translateY(${(1 - projects) * 30}px)`,
+				}}
+			>
+				<Nota tamano={26} style={{opacity: 0.6, marginBottom: 22, letterSpacing: '0.04em'}}>
+					UNA MARCA DE
+				</Nota>
+				<Logo marca="projects" ancho={300} id="logo-projects-cierre" />
+			</div>
 		</AbsoluteFill>
 	);
 };
@@ -846,13 +918,24 @@ const ESCENAS: {c: React.FC; d: number; solape?: number}[] = [
 	{c: Palancas, d: 140},
 	{c: Saber, d: 100},
 	{c: Llamada, d: 95},
-	{c: Marca, d: 80, solape: SOLAPE_MARCA},
+	{c: Marca, d: 110, solape: SOLAPE_MARCA},
 ];
 
 export const DURACION_PUNTO_MUERTO = ESCENAS.reduce((t, e) => t + e.d - (e.solape ?? 0), 0);
 
 export const PuntoMuerto: React.FC = () => (
 	<AbsoluteFill style={{backgroundColor: gris}}>
+		{/* Música: primeros 57 s de «Educational» (public/audio), con fundido de entrada y salida. */}
+		<Audio
+			src={staticFile('audio/musica-punto-muerto.mp3')}
+			volume={(f) =>
+				0.55 *
+				interpolate(f, [0, 20, DURACION_PUNTO_MUERTO - 60, DURACION_PUNTO_MUERTO], [0, 1, 1, 0], {
+					extrapolateLeft: 'clamp',
+					extrapolateRight: 'clamp',
+				})
+			}
+		/>
 		<Series>
 			{ESCENAS.map(({c: Escena, d, solape}, i) => (
 				<Series.Sequence key={i} durationInFrames={d} offset={solape ? -solape : 0}>
