@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render src/index.ts UmamiEscala out/umami-escala.mp4"
+    "render": "remotion render src/index.ts UmamiEscala out/umami-escala.mp4",
+    "render:punto-muerto": "remotion render src/index.ts PuntoMuerto out/umami-punto-muerto.mp4"
   },
   "dependencies": {
     "@fontsource/manrope": "5.3.0",
